@@ -25,7 +25,8 @@ public interface StaffRepo extends JpaRepository<Staff, Long>, JpaSpecificationE
 	@Query("SELECT s FROM Staff AS s WHERE s.person = ?1")
 	public List<Staff> findUserByPerson(Person person);
 
-	@Query("SELECT s FROM Staff AS s WHERE s.year = ?1")
+//	@Query("SELECT s FROM Staff AS s WHERE s.year = ?1")
+	@Query("SELECT s FROM Staff AS s JOIN FETCH s.person WHERE s.year = ?1")
     public List<Staff> findByYear(String Year);
 
 	@Query("SELECT s FROM Staff AS s WHERE s.person = ?1 and s.year = ?2")

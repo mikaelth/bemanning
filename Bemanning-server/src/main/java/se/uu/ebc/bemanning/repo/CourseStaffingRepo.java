@@ -20,6 +20,7 @@ public interface CourseStaffingRepo extends JpaRepository<CourseStaffing, Long>,
  	Optional<CourseStaffing> findByCourseIntanceAndPerson(String courseCode, String instanceCode, String year, String givenName, String familyName);
     // findById(Long id) is inherited from JpaRepository and returns Optional<CourseStaffing>
 
+// 	@Query("SELECT cs FROM CourseStaffing AS cs JOIN FETCH cs.staff AS s JOIN FETCH cs.courseInstance AS ci JOIN FETCH assigningDept as d WHERE (cs.courseInstance.year=?1)")
  	@Query("SELECT cs FROM CourseStaffing AS cs WHERE (cs.courseInstance.year=?1)")
  	List<CourseStaffing> findCourseStaffingByYear(String year);
 

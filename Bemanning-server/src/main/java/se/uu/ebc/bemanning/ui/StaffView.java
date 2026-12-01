@@ -127,11 +127,13 @@ public class StaffView extends VerticalLayout {
         Grid.Column<Staff> personCol = grid.addColumn(this::personLabel)
                 .setHeader("Person").setSortable(true).setAutoWidth(true);
         Grid.Column<Staff> ouCol = grid.addColumn(this::ouLabel)
-                .setHeader("Enhet").setAutoWidth(true);
+                .setHeader("Enhet").setSortable(true)
+                .setComparator(java.util.Comparator.comparing(this::ouLabel, String.CASE_INSENSITIVE_ORDER))
+                .setAutoWidth(true);
         Grid.Column<Staff> positionCol = grid.addColumn(s -> s.getPosition() == null ? "" : s.getPosition().name())
                 .setHeader("Anställning").setAutoWidth(true);
-        Grid.Column<Staff> yearCol = grid.addColumn(Staff::getYear)
-                .setHeader("År").setSortable(true).setAutoWidth(true);
+//         Grid.Column<Staff> yearCol = grid.addColumn(Staff::getYear)
+//                 .setHeader("År").setSortable(true).setAutoWidth(true);
         Grid.Column<Staff> percentGuCol = grid.addColumn(Staff::getPercentGU)
                 .setHeader("% GU").setAutoWidth(true);
         Grid.Column<Staff> hourlyChargeCol = grid.addColumn(Staff::getHourlyCharge)
@@ -146,10 +148,10 @@ public class StaffView extends VerticalLayout {
         Grid.Column<Staff> actionsCol = grid.addComponentColumn(this::buildRowActions)
                 .setHeader("Handling").setAutoWidth(true).setFlexGrow(0);
 
-        buildEditorComponents(personCol, ouCol, positionCol, yearCol, percentGuCol,
+        buildEditorComponents(personCol, ouCol, positionCol, /* yearCol, */ percentGuCol,
                 hourlyChargeCol, ibCol, programCol, noteCol, actionsCol);
 
-        buildFilterRow(typeCol, personCol, ouCol, positionCol, yearCol);
+        buildFilterRow(typeCol, personCol, ouCol, positionCol/* , yearCol */);
     }
 
     /**
@@ -160,8 +162,10 @@ public class StaffView extends VerticalLayout {
     private void buildFilterRow(Grid.Column<Staff> typeCol,
                                 Grid.Column<Staff> personCol,
                                 Grid.Column<Staff> ouCol,
-                                Grid.Column<Staff> positionCol,
-                                Grid.Column<Staff> yearCol) {
+                                Grid.Column<Staff> positionCol/* 
+,
+                                Grid.Column<Staff> yearCol
+ */) {
         com.vaadin.flow.component.grid.HeaderRow filterRow = grid.appendHeaderRow();
 
         // Type: All / External / AKKA.
@@ -178,8 +182,23 @@ public class StaffView extends VerticalLayout {
 
         filterRow.getCell(personCol).setComponent(
                 textFilter("Person", value -> filter.person = value));
-        filterRow.getCell(ouCol).setComponent(
-                textFilter("Dept", value -> filter.dept = value));
+        // Dept: pick a unit by its Swedish name; subunits (valid for the selected
+        // year) are included in the match.
+        ComboBox<OrganisationUnit> deptSelect = new ComboBox<>();
+        deptSelect.setItems(safeList(organisationUnitService::getAllOrganisationUnits).stream()
+                .filter(ou -> ou.getSvName() != null)
+                .sorted(java.util.Comparator.comparing(OrganisationUnit::getSvName,
+                        String.CASE_INSENSITIVE_ORDER))
+                .toList());
+        deptSelect.setItemLabelGenerator(OrganisationUnit::getSvName);
+        deptSelect.setPlaceholder("Enhet");
+        deptSelect.setClearButtonVisible(true);
+        deptSelect.setWidthFull();
+        deptSelect.addValueChangeListener(e -> {
+            filter.deptUnit = e.getValue();
+            applyFilter();
+        });
+        filterRow.getCell(ouCol).setComponent(deptSelect);
 
         // Position: All / each EmploymentType.
         ComboBox<EmploymentType> positionSelect = new ComboBox<>();
@@ -193,8 +212,8 @@ public class StaffView extends VerticalLayout {
         });
         filterRow.getCell(positionCol).setComponent(positionSelect);
 
-        filterRow.getCell(yearCol).setComponent(
-                textFilter("Year", value -> filter.year = value));
+//         filterRow.getCell(yearCol).setComponent(
+//                 textFilter("Year", value -> filter.year = value));
     }
 
     /** A text field that runs {@code setter} then re-applies the combined filter. */
@@ -228,7 +247,7 @@ public class StaffView extends VerticalLayout {
     private void buildEditorComponents(Grid.Column<Staff> personCol,
                                        Grid.Column<Staff> ouCol,
                                        Grid.Column<Staff> positionCol,
-                                       Grid.Column<Staff> yearCol,
+//                                       Grid.Column<Staff> yearCol,
                                        Grid.Column<Staff> percentGuCol,
                                        Grid.Column<Staff> hourlyChargeCol,
                                        Grid.Column<Staff> ibCol,
@@ -260,11 +279,13 @@ public class StaffView extends VerticalLayout {
                 .bind(Staff::getPosition, Staff::setPosition);
         positionCol.setEditorComponent(positionField);
 
+/* 
         TextField yearField = new TextField();
         yearField.setWidthFull();
         binder.forField(yearField)
                 .bind(Staff::getYear, Staff::setYear);
         yearCol.setEditorComponent(yearField);
+ */
 
         NumberField percentGuField = new NumberField();
         percentGuField.setWidthFull();
@@ -348,7 +369,7 @@ public class StaffView extends VerticalLayout {
     }
 
     private String ouLabel(Staff s) {
-        return s.getOrganisationUnit() == null ? "" : s.getOrganisationUnit().getAbbreviation();
+        return s.getOrganisationUnit() == null ? "" : s.getOrganisationUnit().getSvName();
     }
 
     /** Opens the buffered editor, cancelling any edit already in progress. */
@@ -484,21 +505,46 @@ public class StaffView extends VerticalLayout {
     private class StaffFilter {
         private String type;               // "External" / "AKKA" / null
         private String person;             // contains (case-insensitive)
-        private String dept;               // contains (case-insensitive)
+        private OrganisationUnit deptUnit; // selected unit; includes its subunits
         private EmploymentType position;   // exact, or null for any
-        private String year;               // contains (case-insensitive)
+//        private String year;               // contains (case-insensitive)
 
         boolean test(Staff s) {
             return matchesType(s)
                     && matchesText(person, personLabel(s))
-                    && matchesText(dept, ouLabel(s))
+                    && matchesDept(s)
                     && matchesPosition(s)
-                    && matchesText(year, s.getYear());
+                    /* && matchesText(year, s.getYear() )*/;
         }
 
         private boolean matchesType(Staff s) {
             return type == null || type.isBlank() || type.equals(typeLabel(s));
         }
+
+        private boolean matchesDept(Staff s) {
+            if (deptUnit == null) {
+                return true;
+            }
+            OrganisationUnit ou = s.getOrganisationUnit();
+            if (ou == null || ou.getId() == null) {
+                return false;
+            }
+            String year = yearContext.getYear();
+            // Recomputed per call is cheap (small tree), but cache per year/unit.
+            if (!java.util.Objects.equals(cachedUnit, deptUnit) || !java.util.Objects.equals(cachedYear, year)) {
+                cachedIds = new java.util.HashSet<>();
+                for (OrganisationUnit u : deptUnit.getExpandedOu(year)) {
+                    cachedIds.add(u.getId());
+                }
+                cachedUnit = deptUnit;
+                cachedYear = year;
+            }
+            return cachedIds.contains(ou.getId());
+        }
+
+        private OrganisationUnit cachedUnit;
+        private String cachedYear;
+        private java.util.Set<Long> cachedIds = java.util.Set.of();
 
         private boolean matchesPosition(Staff s) {
             return position == null || position.equals(s.getPosition());

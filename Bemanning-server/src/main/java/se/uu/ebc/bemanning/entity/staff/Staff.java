@@ -68,7 +68,7 @@ public abstract class Staff extends Auditable {
 
 //    @ManyToOne(cascade = {CascadeType.DETACH, CascadeType.MERGE, CascadeType.PERSIST,
 //                    CascadeType.REFRESH},fetch = FetchType.EAGER)
-    @ManyToOne
+    @ManyToOne(/* fetch = FetchType.LAZY */)
     @NotNull
     @JoinColumn(name = "PERSON_FK")
 	private Person person;
