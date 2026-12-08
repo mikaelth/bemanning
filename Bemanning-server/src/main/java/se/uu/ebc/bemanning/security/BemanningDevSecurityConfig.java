@@ -16,6 +16,11 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import org.springframework.core.annotation.Order;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -35,6 +40,27 @@ import java.util.Arrays;
 @Slf4j
 @Profile("dev")
 public class BemanningDevSecurityConfig {
+   /**
+    * 1. Stateless HMAC chain for internal webhooks
+    */
+    @Bean
+    @Order(1)
+    public SecurityFilterChain webhookFilterChain(HttpSecurity http, 
+                                                  HmacWebhookFilter hmacFilter) throws Exception {
+        return http
+            .securityMatcher("/blablus/**")
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .addFilterBefore(hmacFilter, UsernamePasswordAuthenticationFilter.class)
+            .authorizeHttpRequests(auth -> auth
+                .anyRequest().authenticated() // Authenticated by HmacWebhookFilter
+            )
+            .build();
+    }
+
+    /**
+     * 2. Main security filter chain configuration
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());

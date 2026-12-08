@@ -29,6 +29,7 @@ public class YearsOfHierarchy  extends Auditable {
     @Column(name = "ID")
     private Long id;
     
+    @NotNull
     @Column(name = "FIRST_YEAR")
     private Integer firstYear;
     

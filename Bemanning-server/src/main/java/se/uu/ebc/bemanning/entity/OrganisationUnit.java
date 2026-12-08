@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.Calendar;
 import java.util.List;
 import java.util.ArrayList;
+import java.time.Year;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -38,8 +39,10 @@ public class OrganisationUnit  extends Auditable {
     private Long id;
 
 
+/* 
 	@OneToMany(mappedBy = "assigningDept", fetch = FetchType.LAZY)
     private Set<CourseStaffing> assignments;
+ */
 
     @OneToMany(mappedBy = "debitUnit", fetch = FetchType.LAZY)
     private Set<CourseGrant> debitGrants;
@@ -154,6 +157,5 @@ public class OrganisationUnit  extends Auditable {
 		}
 
 		return abs.toArray(new String[0]);
-    }
-
+    }			
 }

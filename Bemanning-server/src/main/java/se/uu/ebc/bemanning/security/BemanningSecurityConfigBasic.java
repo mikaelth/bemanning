@@ -16,6 +16,10 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -54,10 +58,30 @@ public class BemanningSecurityConfigBasic {
     @Autowired
     private BemanningUserService bemanningUserService;
 
+   /**
+    * 1. Stateless HMAC chain for internal webhooks
+    */
+    @Bean
+    @Order(1)
+    public SecurityFilterChain webhookFilterChain(HttpSecurity http, 
+                                                  HmacWebhookFilter hmacFilter) throws Exception {
+        return http
+            .securityMatcher("/blablus/**")
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .addFilterBefore(hmacFilter, UsernamePasswordAuthenticationFilter.class)
+            .authorizeHttpRequests(auth -> auth
+                .anyRequest().authenticated() // Authenticated by HmacWebhookFilter
+            )
+            .build();
+    }
+
+
     /**
-     * Basic security filter chain configuration without advanced CAS features
+     * 2. Main basic security filter chain configuration
      */
     @Bean
+    @Order(2)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(authz -> authz

@@ -48,6 +48,13 @@
 	</dependencyManagement>
 
 	<dependencies>
+		<dependency>
+			<groupId>se.uu.ebc</groupId>
+			<artifactId>bpl-common</artifactId>
+			<version>1.0-SNAPSHOT</version>
+		</dependency>
+
+
 		<!-- Vaadin server-side UI (substitutes the REST + ExtJS layer incrementally) -->
 		<dependency>
 			<groupId>com.vaadin</groupId>

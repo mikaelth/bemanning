@@ -265,7 +265,7 @@ public class StaffView extends VerticalLayout {
 
         ComboBox<OrganisationUnit> ouField = new ComboBox<>();
         ouField.setItems(safeList(organisationUnitService::getAllOrganisationUnits));
-        ouField.setItemLabelGenerator(ou -> ou == null ? "" : ou.getAbbreviation());
+        ouField.setItemLabelGenerator(ou -> ou == null ? "" : ou.getSvName());
         ouField.setWidthFull();
         binder.forField(ouField)
                 .asRequired("Department is required")
