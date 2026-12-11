@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import se.uu.ebc.bemanning.service.CourseService;
 import se.uu.ebc.luntan.vo.CourseInstanceVO;
 import se.uu.ebc.rec.CourseInstanceRec;
+import se.uu.ebc.rec.CourseRec;
 import se.uu.ebc.enums.EventType;
 
 import java.util.List;
@@ -30,8 +31,8 @@ public class LuntanCourseInstanceController {
 	}
 
     @PostMapping("/blablus/cis/webhook-endpoint")
-    public void handleWebhook(@RequestBody CourseInstanceRec payload, @RequestHeader Map<String, String> headers) {
-        log.info("Received a webhook!");
+    public void handleCIWebhook(@RequestBody CourseInstanceRec payload, @RequestHeader Map<String, String> headers) {
+        log.info("Received a course instance webhook!");
         headers.forEach((key, value) -> log.info("Header: {} = {}", key, value));
         log.info("Payload: {}", payload);
         // Process the event based on its type
@@ -53,4 +54,30 @@ public class LuntanCourseInstanceController {
                 break;
         }
     }
+
+    @PostMapping("/blablus/courses/webhook-endpoint")
+    public void handleCourseWebhook(@RequestBody CourseRec payload, @RequestHeader Map<String, String> headers) {
+        log.info("Received a course webhook!");
+        headers.forEach((key, value) -> log.info("Header: {} = {}", key, value));
+        log.info("Payload: {}", payload);
+        // Process the event based on its type
+        switch (payload.eventType()) {
+            case EventType.CREATE:
+                log.info("A new course was created: {}", payload);
+                // Add logic to handle creation
+                break;
+            case EventType.UPDATE:
+                log.info("A course was updated: {}", payload);
+                // Add logic to handle update
+                break;
+            case EventType.DELETE:
+                log.info("A course was deleted: {}", payload);
+                // Add logic to handle  deletion
+                break;
+            default:
+                log.warn("Received an unknown event type: {}", payload.eventType());
+                break;
+        }
+    }
+
 }
